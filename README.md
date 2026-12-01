@@ -28,8 +28,10 @@ A static site (no backend, no CDN, no build step) with:
   with live counts) and sort
 - **the URL is the state**: every filter is in the hash, discrete changes push a
   history entry (Back undoes them) and a link opens the same view on a phone
-- **one click per game** opens its store page (Steam/Epic/GOG/itch from Playnite
-  metadata, the Microsoft Store page for Game Pass titles built from the product id)
+- **one click per game** opens **MobyGames search** for that title - the same
+  destination for every game, whatever store the licence came from (it carries
+  synopsis, screenshots and tech specs incl. install size, which store pages do
+  not)
 - **sorting**: A–Z, best critics, best community, newest
 - a **search box** that answers "do I have this?" and "can I stream it?"
 - shareable URLs (`#gfn=yes&genre=Racing`), dark mode, phone-friendly

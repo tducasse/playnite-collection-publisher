@@ -332,7 +332,6 @@
         : group.entries.every(e => e.hidden);
       group.critic = group.entries.map(e => e.critic).find(v => v != null) ?? null;
       group.community = group.entries.map(e => e.community).find(v => v != null) ?? null;
-      group.links = group.entries.map(e => e.links).find(v => v && v.length) || [];
       group.publisher = group.entries.map(e => e.publisher).find(Boolean) || null;
       group.releaseDate = group.entries.map(e => e.releaseDate).find(saneYear) || null;
       group.id = group.best.id;
@@ -415,28 +414,15 @@
 
   // ------------------------------------------------------------------ cards
 
-  const LINK_NAMES = {
-    Steam: ['steam'], 'itch.io': ['itch'], GOG: ['gog'],
-    Epic: ['epic games store', 'epic'], 'Ubisoft Connect': ['ubisoft store', 'uplay'],
-    Xbox: ['xbox'], 'EA app': ['ea app', 'origin'], 'Battle.net': ['battle.net']
-  };
-
-  function storeLink(g) {
-    const links = asArray(g.links);
-    if (links.length) {
-      const wanted = LINK_NAMES[(g.entries[0] || {}).store] || [];
-      const hit = links.find(l => wanted.includes(String(l.name || '').toLowerCase()))
-        || links.find(l => String(l.name || '').toLowerCase() === 'official website');
-      if (hit) return hit.url;
-    }
-    // Playnite has no store link for some titles; a Steam app id is enough.
-    const steam = g.entries.find(e => e.store === 'Steam' && /^\d+$/.test(String(e.gameId || '')));
-    if (steam) return `https://store.steampowered.com/app/${steam.gameId}`;
-    // Game Pass titles only have the Microsoft product id - that is enough for a
-    // working store page on phone and desktop.
-    const gp = g.entries.find(e => e.kind === 'gp' && e.id);
-    if (gp) return `https://apps.microsoft.com/detail/${encodeURIComponent(gp.id)}`;
-    return null;
+  // Every game resolves to the same destination, whatever store it came from:
+  // MobyGames search - synopsis, screenshot galleries and tech specs (disk
+  // space), which no store page gives consistently. The per-store link it
+  // replaced opened a different site per licence, or a marketing homepage.
+  function infoLink(g) {
+    // A few Playnite titles carry invisible characters - the library has a
+    // leading zero-width space on one name, and MobyGames finds nothing for it.
+    const name = g.name.replace(/[\u200b-\u200f\u2060\ufeff]/g, '').trim();
+    return 'https://www.mobygames.com/search/?q=' + encodeURIComponent(name);
   }
 
   function gfnStatus(g) {
@@ -484,7 +470,7 @@
   function card(g) {
     const status = gfnStatus(g);
     const action = gfnAction(g);
-    const href = storeLink(g);
+    const href = infoLink(g);
 
     const stores = g.entries.map(e => {
       const ok = e.gfn === 'yes' ? ' is-ok' : '';
@@ -499,13 +485,10 @@
 
     const scores = [scoreChip('Critics', g.critic), scoreChip('Community', g.community)].join('');
 
-    const open = href
-      ? `<a class="card" href="${esc(href)}" target="_blank" rel="noopener noreferrer">`
-      : '<article class="card">';
-    const closing = href ? '<span class="sr-only">Opens the store page in a new tab.</span></a>' : '</article>';
-
-    return `${open}
-      <h2 class="title">${esc(g.name)}</h2>
+    // Only the title is a link: the card holds chips and scores you may want to
+    // select or tap without navigating.
+    return `<article class="card">
+      <h2 class="title"><a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(g.name)}<span class="sr-only"> - search MobyGames for this game (opens in a new tab)</span></a></h2>
 
       <div class="row split">
         <div class="stores">${stores}</div>
@@ -525,7 +508,7 @@
           ${g.favorite ? '<span class="pill fav" title="Favourite">★</span>' : ''}
         </div>
       </div>
-    ${closing}`;
+    </article>`;
   }
 
   // ----------------------------------------------------------------- render
