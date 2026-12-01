@@ -607,6 +607,8 @@ body { overflow-x: clip; }
 }
 
 .chip:hover { border-color: var(--hairline-strong); }
+.chip:disabled { color: var(--muted); cursor: default; }
+.chip:disabled:hover { border-color: transparent; }
 .chip span { color: var(--muted); margin-left: .15rem; }
 .chip-clear { color: var(--muted); background: transparent; text-decoration: underline; }
 

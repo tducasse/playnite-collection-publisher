@@ -34,6 +34,8 @@ A static site (no backend, no CDN, no build step) with:
   not)
 - **sorting**: A–Z, best critics, best community, newest
 - a **search box** that answers "do I have this?" and "can I stream it?"
+- **Copy list**: copies the names of exactly what the filters and the sort show,
+  one per line, for pasting into a chat, a spreadsheet or a wishlist
 - shareable URLs (`#gfn=yes&genre=Racing`), dark mode, phone-friendly
 
 ## Why GeForce NOW needs help

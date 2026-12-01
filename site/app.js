@@ -155,6 +155,35 @@
     return plural(Math.floor(days / 365), 'year', 'years') + ' ago';
   }
 
+  /* Copy to clipboard, for the "Copy list" button. navigator.clipboard needs a
+   * secure context (https://, localhost) and a live user gesture, so it is tried
+   * only when it is actually available: awaiting a rejected promise first would
+   * spend the gesture and break the fallback. The textarea path covers plain
+   * http:// and file://. */
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch { /* permission denied - fall through */ }
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    // iOS only selects a textarea that is in the document and not display:none.
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;';
+    document.body.appendChild(ta);
+    const sel = document.getSelection();
+    const previous = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+    if (previous && sel) { sel.removeAllRanges(); sel.addRange(previous); }
+    return ok;
+  }
+
   // ------------------------------------------------------------------- state
 
   const state = {
@@ -686,28 +715,6 @@
       bind._t = setTimeout(() => { render(); if (window.scrollY > 0) window.scrollTo(0, 0); }, 90);
     });
 
-    // Copy the names of everything currently listed (all filters applied, in the
-    // current sort order) - the whole list, not just the cards rendered so far.
-    const exportBtn = $('#export');
-    exportBtn.addEventListener('click', async () => {
-      const text = state.list.map(g => g.name).join('\n');
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch {
-        // older browsers / non-secure contexts
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.cssText = 'position:fixed;opacity:0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-      }
-      exportBtn.textContent = `Copied ${fmt(state.list.length)}`;
-      clearTimeout(exportBtn._t);
-      exportBtn._t = setTimeout(() => { exportBtn.textContent = 'Copy list'; }, 1500);
-    });
-
     document.querySelector('.segments').addEventListener('click', e => {
       const seg = e.target.closest('[data-gfn]');
       if (!seg || seg.dataset.gfn === state.gfn) return;
@@ -718,6 +725,19 @@
     $('#genre').addEventListener('change', e => { state.genre = e.target.value; syncFilterUI(); render('push'); });
     $('#access').addEventListener('change', e => { state.access = e.target.value; syncFilterUI(); render('push'); });
     $('#sort').addEventListener('change', e => { state.sort = e.target.value; render('push'); });
+
+    // Copy the names of everything currently listed: every filter applied, in
+    // the current sort order, and the whole list rather than the cards rendered
+    // so far.
+    const exportBtn = $('#export');
+    exportBtn.addEventListener('click', async () => {
+      const names = state.list.map(g => g.name);
+      if (!names.length) return;
+      const ok = await copyText(names.join('\n'));
+      exportBtn.textContent = ok ? `Copied ${fmt(names.length)}` : 'Copy failed';
+      clearTimeout(exportBtn._t);
+      exportBtn._t = setTimeout(() => { exportBtn.textContent = 'Copy list'; }, 1500);
+    });
 
     const pop = $('.menu-pop');
     const menuBtn = $('#stores-btn');
